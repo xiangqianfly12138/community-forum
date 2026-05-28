@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.haohao.mapper.UserFollowMapper">
+
+    <resultMap id="BaseResultMap" type="com.haohao.entity.po.UserFollow">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="targetUserId" column="target_user_id"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, target_user_id, create_time
+    </sql>
+
+    <insert id="insert" parameterType="com.haohao.entity.po.UserFollow" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_follow (user_id, target_user_id, create_time)
+        VALUES (#{userId}, #{targetUserId}, NOW())
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM user_follow
+        WHERE user_id = #{userId}
+          AND target_user_id = #{targetUserId}
+    </delete>
+
+    <select id="countExisting" resultType="int">
+        SELECT COUNT(1)
+        FROM user_follow
+        WHERE user_id = #{userId}
+          AND target_user_id = #{targetUserId}
+    </select>
+
+    <select id="countFollowings" resultType="long">
+        SELECT COUNT(1)
+        FROM user_follow
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="countFollowers" resultType="long">
+        SELECT COUNT(1)
+        FROM user_follow
+        WHERE target_user_id = #{targetUserId}
+    </select>
+
+    <select id="selectByUser" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM user_follow
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectFollowers" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM user_follow
+        WHERE target_user_id = #{targetUserId}
+    </select>
+
+    <!-- 分页查询用户关注的人（返回用户信息） -->
+    <select id="selectFollowingUsers" resultType="com.haohao.entity.po.SysUser">
+        SELECT u.*
+        FROM user_follow uf
+                 INNER JOIN sys_user u ON uf.target_user_id = u.id
+        WHERE uf.user_id = #{userId}
+        ORDER BY uf.create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 分页查询关注该用户的粉丝（返回用户信息） -->
+    <select id="selectFollowerUsers" resultType="com.haohao.entity.po.SysUser">
+        SELECT u.*
+        FROM user_follow uf
+                 INNER JOIN sys_user u ON uf.user_id = u.id
+        WHERE uf.target_user_id = #{targetUserId}
+        ORDER BY uf.create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+</mapper>
+

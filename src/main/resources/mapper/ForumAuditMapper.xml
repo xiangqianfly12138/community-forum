@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.haohao.mapper.ForumAuditMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, target_id, target_type, audit_type, audit_user_id, audit_status,
+        audit_remark, violation_type, create_time
+    </sql>
+
+    <!-- 插入审核记录 -->
+    <insert id="insert" parameterType="com.haohao.entity.po.ForumAudit" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO forum_audit (
+            target_id, target_type, audit_type, audit_user_id, audit_status,
+            audit_remark, violation_type, create_time
+        ) VALUES (
+            #{targetId}, #{targetType}, #{auditType}, #{auditUserId}, #{auditStatus},
+            #{auditRemark}, #{violationType}, #{createTime}
+        )
+    </insert>
+
+    <!-- 分页查询审核记录 -->
+    <select id="selectList" resultType="com.haohao.entity.vo.AuditRecordVO">
+        SELECT
+            a.id, a.target_id, a.target_type, a.audit_type, a.audit_user_id,
+            a.audit_status, a.audit_remark, a.violation_type, a.create_time,
+            CASE a.target_type
+                WHEN 1 THEN '帖子'
+                WHEN 2 THEN '评论'
+                ELSE '未知'
+            END as target_type_name,
+            CASE a.audit_type
+                WHEN 1 THEN '自动审核'
+                WHEN 2 THEN '人工审核'
+                ELSE '未知'
+            END as audit_type_name,
+            CASE a.audit_status
+                WHEN 0 THEN '待审核'
+                WHEN 1 THEN '通过'
+                WHEN 2 THEN '不通过'
+                ELSE '未知'
+            END as audit_status_name,
+            au.nickname as audit_user_nickname,
+            CASE a.target_type
+                WHEN 1 THEN p.title
+                ELSE NULL
+            END as target_title,
+            CASE a.target_type
+                WHEN 1 THEN p.content
+                WHEN 2 THEN c.content
+                ELSE NULL
+            END as target_content,
+            CASE a.target_type
+                WHEN 1 THEN p.user_id
+                WHEN 2 THEN c.user_id
+                ELSE NULL
+            END as author_id,
+            CASE a.target_type
+                WHEN 1 THEN pu.nickname
+                WHEN 2 THEN cu.nickname
+                ELSE NULL
+            END as author_nickname
+        FROM forum_audit a
+        LEFT JOIN sys_user au ON a.audit_user_id = au.id
+        LEFT JOIN forum_post p ON a.target_type = 1 AND a.target_id = p.id
+        LEFT JOIN forum_comment c ON a.target_type = 2 AND a.target_id = c.id
+        LEFT JOIN sys_user pu ON p.user_id = pu.id
+        LEFT JOIN sys_user cu ON c.user_id = cu.id
+        <where>
+            <if test="targetType != null">
+                AND a.target_type = #{targetType}
+            </if>
+            <if test="auditStatus != null">
+                AND a.audit_status = #{auditStatus}
+            </if>
+            <if test="auditType != null">
+                AND a.audit_type = #{auditType}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    (a.target_type = 1 AND p.title LIKE CONCAT('%', #{keyword}, '%'))
+                    OR (a.target_type = 1 AND p.content LIKE CONCAT('%', #{keyword}, '%'))
+                    OR (a.target_type = 2 AND c.content LIKE CONCAT('%', #{keyword}, '%'))
+                )
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND a.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND a.create_time &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY a.create_time DESC
+        <if test="pageNum != null and pageSize != null">
+            LIMIT #{pageNum}, #{pageSize}
+        </if>
+    </select>
+
+    <!-- 查询审核记录总数 -->
+    <select id="selectCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM forum_audit a
+        LEFT JOIN forum_post p ON a.target_type = 1 AND a.target_id = p.id
+        LEFT JOIN forum_comment c ON a.target_type = 2 AND a.target_id = c.id
+        <where>
+            <if test="targetType != null">
+                AND a.target_type = #{targetType}
+            </if>
+            <if test="auditStatus != null">
+                AND a.audit_status = #{auditStatus}
+            </if>
+            <if test="auditType != null">
+                AND a.audit_type = #{auditType}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    (a.target_type = 1 AND p.title LIKE CONCAT('%', #{keyword}, '%'))
+                    OR (a.target_type = 1 AND p.content LIKE CONCAT('%', #{keyword}, '%'))
+                    OR (a.target_type = 2 AND c.content LIKE CONCAT('%', #{keyword}, '%'))
+                )
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND a.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND a.create_time &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- 根据目标查询最新审核记录 -->
+    <select id="selectLatestByTarget" resultType="com.haohao.entity.po.ForumAudit">
+        SELECT <include refid="Base_Column_List"/>
+        FROM forum_audit
+        WHERE target_id = #{targetId} AND target_type = #{targetType}
+        ORDER BY create_time DESC
+        LIMIT 1
+    </select>
+
+</mapper>

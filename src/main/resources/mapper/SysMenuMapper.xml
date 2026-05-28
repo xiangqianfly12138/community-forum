@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.haohao.mapper.SysMenuMapper">
+
+    <resultMap id="BaseResultMap" type="com.haohao.entity.po.SysMenu">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="menu_name" property="menuName"/>
+        <result column="menu_type" property="menuType"/>
+        <result column="path" property="path"/>
+        <result column="component" property="component"/>
+        <result column="perms" property="perms"/>
+        <result column="icon" property="icon"/>
+        <result column="sort" property="sort"/>
+        <result column="visible" property="visible"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, parent_id, menu_name, menu_type, path, component, perms, icon, sort, visible, status, create_time, update_time
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_menu
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectPermsByUserId" resultType="java.lang.String">
+        SELECT DISTINCT m.perms
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
+        WHERE ur.user_id = #{userId} AND m.status = 1 AND m.perms IS NOT NULL AND m.perms != ''
+    </select>
+
+    <select id="selectMenusByUserId" resultMap="BaseResultMap">
+        (
+            SELECT DISTINCT m.id, m.parent_id, m.menu_name, m.menu_type, m.path, m.component,
+                   m.perms, m.icon, m.sort, m.visible, m.status, m.create_time, m.update_time
+            FROM sys_menu m
+            INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+            INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
+            WHERE ur.user_id = #{userId} AND m.status = 1 AND m.menu_type IN ('M', 'C')
+        )
+        UNION
+        (
+            SELECT DISTINCT p.id, p.parent_id, p.menu_name, p.menu_type, p.path, p.component,
+                   p.perms, p.icon, p.sort, p.visible, p.status, p.create_time, p.update_time
+            FROM sys_menu p
+            INNER JOIN sys_menu m ON p.id = m.parent_id
+            INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+            INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
+            WHERE ur.user_id = #{userId} AND p.status = 1 AND p.menu_type IN ('M', 'C')
+        )
+        ORDER BY parent_id, sort
+    </select>
+
+    <select id="selectMenusByRoleId" resultMap="BaseResultMap">
+        SELECT m.id, m.parent_id, m.menu_name, m.menu_type, m.path, m.component, 
+               m.perms, m.icon, m.sort, m.visible, m.status, m.create_time, m.update_time
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        WHERE rm.role_id = #{roleId} AND m.status = 1
+        ORDER BY m.parent_id, m.sort
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_menu
+        WHERE status = 1
+        ORDER BY parent_id, sort
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_menu (parent_id, menu_name, menu_type, path, component, perms, icon, sort, visible, status, create_time)
+        VALUES (#{parentId}, #{menuName}, #{menuType}, #{path}, #{component}, #{perms}, #{icon}, #{sort}, #{visible}, #{status}, NOW())
+    </insert>
+
+    <update id="updateById">
+        UPDATE sys_menu
+        <set>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="menuName != null">menu_name = #{menuName},</if>
+            <if test="menuType != null">menu_type = #{menuType},</if>
+            <if test="path != null">path = #{path},</if>
+            <if test="component != null">component = #{component},</if>
+            <if test="perms != null">perms = #{perms},</if>
+            <if test="icon != null">icon = #{icon},</if>
+            <if test="sort != null">sort = #{sort},</if>
+            <if test="visible != null">visible = #{visible},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sys_menu WHERE id = #{id}
+    </delete>
+
+</mapper>

@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.haohao.mapper.ForumPostMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, section_id, user_id, title, content, summary, cover_image,
+        view_count, like_count, comment_count, collect_count,
+        is_top, is_essence, audit_status, audit_remark, status,
+        publish_time, create_time, update_time, deleted
+    </sql>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultType="com.haohao.entity.po.ForumPost">
+        SELECT <include refid="Base_Column_List"/>
+        FROM forum_post
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 查询帖子详情 -->
+    <select id="selectDetailById" resultType="com.haohao.entity.vo.PostVO">
+        SELECT 
+            p.id, p.section_id, p.user_id, p.title, p.content, p.summary, p.cover_image,
+            p.view_count, p.like_count, p.comment_count, p.collect_count,
+            p.is_top, p.is_essence, p.audit_status, p.status, p.publish_time, p.create_time,
+            s.section_name,
+            u.username, u.nickname, u.avatar
+        FROM forum_post p
+        LEFT JOIN forum_section s ON p.section_id = s.id
+        LEFT JOIN sys_user u ON p.user_id = u.id
+        WHERE p.id = #{id} AND p.deleted = 0
+    </select>
+
+    <!-- 分页查询列表 -->
+    <select id="selectList" resultType="com.haohao.entity.vo.PostListVO" parameterType="com.haohao.entity.dto.PostQueryDTO">
+        SELECT 
+            p.id, p.section_id, p.user_id, p.title, p.summary, p.cover_image,
+            p.view_count, p.like_count, p.comment_count, p.collect_count,
+            p.is_top, p.is_essence, p.audit_status, p.publish_time, p.create_time,
+            s.section_name,
+            u.username, u.nickname, u.avatar
+        FROM forum_post p
+        LEFT JOIN forum_section s ON p.section_id = s.id
+        LEFT JOIN sys_user u ON p.user_id = u.id
+        <where>
+            p.deleted = 0
+            <if test="sectionId != null">
+                AND p.section_id = #{sectionId}
+            </if>
+            <if test="userId != null">
+                AND p.user_id = #{userId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (p.title LIKE CONCAT('%', #{keyword}, '%') OR p.content LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="auditStatus != null">
+                AND p.audit_status = #{auditStatus}
+            </if>
+            <if test="status != null">
+                AND p.status = #{status}
+            </if>
+            <if test="isTop != null">
+                AND p.is_top = #{isTop}
+            </if>
+            <if test="isEssence != null">
+                AND p.is_essence = #{isEssence}
+            </if>
+        </where>
+        ORDER BY 
+        <choose>
+            <when test="orderBy == 'viewCount'">p.view_count</when>
+            <when test="orderBy == 'likeCount'">p.like_count</when>
+            <when test="orderBy == 'commentCount'">p.comment_count</when>
+            <otherwise>p.is_top DESC, p.create_time</otherwise>
+        </choose>
+        <choose>
+            <when test="orderType == 'asc'">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <!-- 查询总数 -->
+    <select id="selectCount" resultType="java.lang.Long" parameterType="com.haohao.entity.dto.PostQueryDTO">
+        SELECT COUNT(*)
+        FROM forum_post p
+        <where>
+            p.deleted = 0
+            <if test="sectionId != null">
+                AND p.section_id = #{sectionId}
+            </if>
+            <if test="userId != null">
+                AND p.user_id = #{userId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (p.title LIKE CONCAT('%', #{keyword}, '%') OR p.content LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="auditStatus != null">
+                AND p.audit_status = #{auditStatus}
+            </if>
+            <if test="status != null">
+                AND p.status = #{status}
+            </if>
+            <if test="isTop != null">
+                AND p.is_top = #{isTop}
+            </if>
+            <if test="isEssence != null">
+                AND p.is_essence = #{isEssence}
+            </if>
+        </where>
+    </select>
+
+    <!-- 插入帖子 -->
+    <insert id="insert" parameterType="com.haohao.entity.po.ForumPost" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO forum_post (
+            section_id, user_id, title, content, summary, cover_image,
+            view_count, like_count, comment_count, collect_count,
+            is_top, is_essence, audit_status, status, publish_time,
+            create_time, update_time, deleted
+        ) VALUES (
+            #{sectionId}, #{userId}, #{title}, #{content}, #{summary}, #{coverImage},
+            #{viewCount}, #{likeCount}, #{commentCount}, #{collectCount},
+            #{isTop}, #{isEssence}, #{auditStatus}, #{status}, #{publishTime},
+            #{createTime}, #{updateTime}, #{deleted}
+        )
+    </insert>
+
+    <!-- 更新帖子 -->
+    <update id="updateById" parameterType="com.haohao.entity.po.ForumPost">
+        UPDATE forum_post
+        <set>
+            <if test="sectionId != null">section_id = #{sectionId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="summary != null">summary = #{summary},</if>
+            <if test="coverImage != null">cover_image = #{coverImage},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="publishTime != null">publish_time = #{publishTime},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE forum_post SET deleted = 1, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 增加浏览量 -->
+    <update id="incrementViewCount">
+        UPDATE forum_post SET view_count = view_count + 1 WHERE id = #{id}
+    </update>
+
+    <!-- 更新点赞数 -->
+    <update id="updateLikeCount">
+        UPDATE forum_post SET like_count = like_count + #{delta} WHERE id = #{id}
+    </update>
+
+    <!-- 更新评论数 -->
+    <update id="updateCommentCount">
+        UPDATE forum_post SET comment_count = comment_count + #{delta} WHERE id = #{id}
+    </update>
+
+    <!-- 更新收藏数 -->
+    <update id="updateCollectCount">
+        UPDATE forum_post SET collect_count = collect_count + #{delta} WHERE id = #{id}
+    </update>
+
+    <!-- 设置置顶状态 -->
+    <update id="updateTopStatus">
+        UPDATE forum_post SET is_top = #{isTop}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 设置精华状态 -->
+    <update id="updateEssenceStatus">
+        UPDATE forum_post SET is_essence = #{isEssence}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 更新审核状态 -->
+    <update id="updateAuditStatus">
+        UPDATE forum_post 
+        SET audit_status = #{auditStatus},
+            audit_remark = #{auditRemark},
+            update_time = NOW(),
+            status = CASE
+                WHEN #{auditStatus} = 1 THEN 1        <!-- 审核通过：发布 -->
+                WHEN #{auditStatus} = 2 THEN 0        <!-- 审核不通过：下架 -->
+                ELSE status
+            END,
+            publish_time = CASE WHEN #{auditStatus} = 1 AND publish_time IS NULL THEN NOW() ELSE publish_time END
+        WHERE id = #{id}
+    </update>
+
+    <!-- 查询用户的帖子 -->
+    <select id="selectByUserId" resultType="com.haohao.entity.vo.PostListVO">
+        SELECT 
+            p.id, p.section_id, p.user_id, p.title, p.summary, p.cover_image,
+            p.view_count, p.like_count, p.comment_count, p.collect_count,
+            p.is_top, p.is_essence, p.audit_status, p.publish_time, p.create_time,
+            s.section_name,
+            u.username, u.nickname, u.avatar
+        FROM forum_post p
+        LEFT JOIN forum_section s ON p.section_id = s.id
+        LEFT JOIN sys_user u ON p.user_id = u.id
+        WHERE p.user_id = #{userId} AND p.deleted = 0
+        <if test="status != null">
+            AND p.status = #{status}
+        </if>
+        <if test="auditStatus != null">
+            AND p.audit_status = #{auditStatus}
+        </if>
+        ORDER BY p.create_time DESC
+    </select>
+
+    <!-- 查询关注用户的帖子列表（分页） -->
+    <select id="selectByFollowingUsers" resultType="com.haohao.entity.vo.PostListVO">
+        SELECT 
+            p.id, p.section_id, p.user_id, p.title, p.summary, p.cover_image,
+            p.view_count, p.like_count, p.comment_count,
+            p.is_top, p.is_essence, p.audit_status, p.publish_time, p.create_time,
+            s.section_name,
+            u.username, u.nickname, u.avatar
+        FROM forum_post p
+        INNER JOIN user_follow uf ON p.user_id = uf.target_user_id
+        LEFT JOIN forum_section s ON p.section_id = s.id
+        LEFT JOIN sys_user u ON p.user_id = u.id
+        WHERE uf.user_id = #{userId}
+            AND p.deleted = 0
+            AND p.status = 1
+            AND p.audit_status = 1
+        ORDER BY p.is_top DESC, p.create_time DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <!-- 查询关注用户的帖子总数 -->
+    <select id="countByFollowingUsers" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM forum_post p
+        INNER JOIN user_follow uf ON p.user_id = uf.target_user_id
+        WHERE uf.user_id = #{userId}
+            AND p.deleted = 0
+            AND p.status = 1
+            AND p.audit_status = 1
+    </select>
+
+</mapper>

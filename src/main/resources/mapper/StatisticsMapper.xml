@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.haohao.mapper.StatisticsMapper">
+
+    <!-- ==================== 用户统计 ==================== -->
+
+    <!-- 统计总用户数 -->
+    <select id="countTotalUsers" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_user WHERE deleted = 0
+    </select>
+
+    <!-- 统计今日新增用户数 -->
+    <select id="countTodayNewUsers" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_user 
+        WHERE deleted = 0 AND DATE(create_time) = CURDATE()
+    </select>
+
+    <!-- 统计本周新增用户数 -->
+    <select id="countWeekNewUsers" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_user 
+        WHERE deleted = 0 AND YEARWEEK(create_time) = YEARWEEK(NOW())
+    </select>
+
+    <!-- 统计本月新增用户数 -->
+    <select id="countMonthNewUsers" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_user 
+        WHERE deleted = 0 AND DATE_FORMAT(create_time, '%Y-%m') = DATE_FORMAT(NOW(), '%Y-%m')
+    </select>
+
+    <!-- 统计活跃用户数（近7天有登录） -->
+    <select id="countActiveUsers" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_user 
+        WHERE deleted = 0 AND login_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+    </select>
+
+    <!-- 统计禁用用户数 -->
+    <select id="countDisabledUsers" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM sys_user WHERE deleted = 0 AND status = 0
+    </select>
+
+    <!-- 查询用户增长趋势 -->
+    <select id="selectUserTrend" resultType="com.haohao.entity.vo.TrendDataVO">
+        SELECT 
+            DATE(create_time) as date,
+            COUNT(*) as count
+        FROM sys_user
+        WHERE deleted = 0 AND create_time >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+        GROUP BY DATE(create_time)
+        ORDER BY date ASC
+    </select>
+
+    <!-- ==================== 帖子统计 ==================== -->
+
+    <!-- 统计总帖子数 -->
+    <select id="countTotalPosts" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_post WHERE deleted = 0
+    </select>
+
+    <!-- 统计今日新增帖子数 -->
+    <select id="countTodayNewPosts" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_post 
+        WHERE deleted = 0 AND DATE(create_time) = CURDATE()
+    </select>
+
+    <!-- 统计本周新增帖子数 -->
+    <select id="countWeekNewPosts" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_post 
+        WHERE deleted = 0 AND YEARWEEK(create_time) = YEARWEEK(NOW())
+    </select>
+
+    <!-- 统计本月新增帖子数 -->
+    <select id="countMonthNewPosts" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_post 
+        WHERE deleted = 0 AND DATE_FORMAT(create_time, '%Y-%m') = DATE_FORMAT(NOW(), '%Y-%m')
+    </select>
+
+    <!-- 统计待审核帖子数 -->
+    <select id="countPendingPosts" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_post WHERE deleted = 0 AND audit_status = 0
+    </select>
+
+    <!-- 统计精华帖数 -->
+    <select id="countEssencePosts" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_post WHERE deleted = 0 AND is_essence = 1
+    </select>
+
+    <!-- 统计置顶帖数 -->
+    <select id="countTopPosts" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_post WHERE deleted = 0 AND is_top = 1
+    </select>
+
+    <!-- 统计总浏览量 -->
+    <select id="countTotalViews" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(view_count), 0) FROM forum_post WHERE deleted = 0
+    </select>
+
+    <!-- 统计总评论数 -->
+    <select id="countTotalComments" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_comment WHERE deleted = 0
+    </select>
+
+    <!-- 统计总点赞数 -->
+    <select id="countTotalLikes" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_like
+    </select>
+
+    <!-- 查询帖子增长趋势 -->
+    <select id="selectPostTrend" resultType="com.haohao.entity.vo.TrendDataVO">
+        SELECT 
+            DATE(create_time) as date,
+            COUNT(*) as count
+        FROM forum_post
+        WHERE deleted = 0 AND create_time >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+        GROUP BY DATE(create_time)
+        ORDER BY date ASC
+    </select>
+
+    <!-- ==================== 板块统计 ==================== -->
+
+    <!-- 查询板块统计列表 -->
+    <select id="selectSectionStatistics" resultType="com.haohao.entity.vo.SectionStatisticsVO">
+        SELECT 
+            s.id as section_id,
+            s.section_name,
+            COUNT(DISTINCT p.id) as post_count,
+            COUNT(DISTINCT CASE WHEN DATE(p.create_time) = CURDATE() THEN p.id END) as today_new_posts,
+            COUNT(DISTINCT CASE WHEN YEARWEEK(p.create_time) = YEARWEEK(NOW()) THEN p.id END) as week_new_posts,
+            COALESCE(SUM(p.view_count), 0) as total_views,
+            COALESCE(SUM(p.comment_count), 0) as total_comments,
+            COALESCE(SUM(p.like_count), 0) as total_likes
+        FROM forum_section s
+        LEFT JOIN forum_post p ON s.id = p.section_id AND p.deleted = 0
+        WHERE s.deleted = 0
+        GROUP BY s.id, s.section_name
+        ORDER BY post_count DESC
+    </select>
+
+    <!-- 查询板块帖子趋势 -->
+    <select id="selectSectionPostTrend" resultType="com.haohao.entity.vo.TrendDataVO">
+        SELECT 
+            DATE(create_time) as date,
+            COUNT(*) as count
+        FROM forum_post
+        WHERE deleted = 0 
+            AND section_id = #{sectionId}
+            AND create_time >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+        GROUP BY DATE(create_time)
+        ORDER BY date ASC
+    </select>
+
+</mapper>

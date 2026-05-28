@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.haohao.mapper.ForumCommentMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, post_id, user_id, parent_id, reply_user_id, content, like_count, ip,
+        audit_status, status, create_time, update_time, deleted
+    </sql>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultType="com.haohao.entity.po.ForumComment">
+        SELECT <include refid="Base_Column_List"/>
+        FROM forum_comment
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 查询帖子的一级评论列表(分页) -->
+    <select id="selectByPostId" resultType="com.haohao.entity.vo.CommentVO">
+        SELECT 
+            c.id, c.post_id, c.user_id, c.parent_id, c.reply_user_id,
+            c.content, c.like_count, c.ip, c.create_time,
+            u.nickname, u.avatar,
+            (SELECT COUNT(*) FROM forum_comment sc WHERE sc.parent_id = c.id AND sc.deleted = 0 AND sc.status = 1 AND sc.audit_status = 1) as reply_count
+        FROM forum_comment c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        WHERE c.post_id = #{postId} 
+            AND c.parent_id = 0 
+            AND c.deleted = 0 
+            AND c.status = 1
+            AND c.audit_status = 1
+        ORDER BY c.create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 查询帖子的一级评论总数 -->
+    <select id="selectTopCommentCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_comment 
+        WHERE post_id = #{postId} 
+            AND parent_id = 0 
+            AND deleted = 0 
+            AND status = 1 
+            AND audit_status = 1
+    </select>
+
+    <!-- 查询子评论列表(分页) -->
+    <select id="selectByParentId" resultType="com.haohao.entity.vo.CommentVO">
+        SELECT 
+            c.id, c.post_id, c.user_id, c.parent_id, c.reply_user_id,
+            c.content, c.like_count, c.ip, c.create_time,
+            u.nickname, u.avatar,
+            ru.nickname as reply_nickname
+        FROM forum_comment c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN sys_user ru ON c.reply_user_id = ru.id
+        WHERE c.parent_id = #{parentId} 
+            AND c.deleted = 0 
+            AND c.status = 1
+            AND c.audit_status = 1
+        ORDER BY c.create_time ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 查询子评论数量 -->
+    <select id="selectReplyCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_comment 
+        WHERE parent_id = #{parentId} 
+            AND deleted = 0 
+            AND status = 1 
+            AND audit_status = 1
+    </select>
+
+    <!-- 查询用户的评论列表 -->
+    <select id="selectByUserId" resultType="com.haohao.entity.vo.CommentVO">
+        SELECT 
+            c.id, c.post_id, c.user_id, c.parent_id, c.reply_user_id,
+            c.content, c.like_count, c.create_time,
+            u.nickname, u.avatar,
+            p.title AS post_title
+        FROM forum_comment c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN forum_post p ON c.post_id = p.id
+        WHERE c.user_id = #{userId} AND c.deleted = 0
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 插入评论 -->
+    <insert id="insert" parameterType="com.haohao.entity.po.ForumComment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO forum_comment (
+            post_id, user_id, parent_id, reply_user_id, content, like_count, ip,
+            audit_status, status, create_time, update_time, deleted
+        ) VALUES (
+            #{postId}, #{userId}, #{parentId}, #{replyUserId}, #{content}, #{likeCount}, #{ip},
+            #{auditStatus}, #{status}, #{createTime}, #{updateTime}, #{deleted}
+        )
+    </insert>
+
+    <!-- 更新评论 -->
+    <update id="updateById" parameterType="com.haohao.entity.po.ForumComment">
+        UPDATE forum_comment
+        <set>
+            <if test="content != null">content = #{content},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE forum_comment SET deleted = 1, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 更新点赞数 -->
+    <update id="updateLikeCount">
+        UPDATE forum_comment SET like_count = like_count + #{delta} WHERE id = #{id}
+    </update>
+
+    <!-- 查询帖子评论总数 -->
+    <select id="selectCountByPostId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_comment 
+        WHERE post_id = #{postId} AND deleted = 0 AND status = 1 AND audit_status = 1
+    </select>
+
+    <!-- 管理员查询评论列表 -->
+    <select id="selectAdminList" resultType="com.haohao.entity.vo.CommentVO">
+        SELECT 
+            c.id, c.post_id, c.user_id, c.parent_id, c.reply_user_id,
+            c.content, c.like_count, c.audit_status, c.create_time,
+            u.nickname, u.avatar,
+            p.title as post_title
+        FROM forum_comment c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN forum_post p ON c.post_id = p.id
+        WHERE c.deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND c.content LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="auditStatus != null">
+            AND c.audit_status = #{auditStatus}
+        </if>
+        ORDER BY c.create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 管理员查询评论总数 -->
+    <select id="selectAdminCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM forum_comment c
+        WHERE c.deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND c.content LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="auditStatus != null">
+            AND c.audit_status = #{auditStatus}
+        </if>
+    </select>
+
+</mapper>

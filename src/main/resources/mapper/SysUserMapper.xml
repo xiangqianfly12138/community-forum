@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.haohao.mapper.SysUserMapper">
+
+    <resultMap id="BaseResultMap" type="com.haohao.entity.po.SysUser">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="nickname" property="nickname"/>
+        <result column="email" property="email"/>
+        <result column="phone" property="phone"/>
+        <result column="avatar" property="avatar"/>
+        <result column="gender" property="gender"/>
+        <result column="birthday" property="birthday"/>
+        <result column="signature" property="signature"/>
+        <result column="status" property="status"/>
+        <result column="login_ip" property="loginIp"/>
+        <result column="login_time" property="loginTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="deleted" property="deleted"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, username, password, nickname, email, phone, avatar, gender, birthday,
+        signature, status, login_ip, login_time, create_time, update_time, deleted
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_user
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <select id="selectByUsername" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_user
+        WHERE username = #{username} AND deleted = 0
+    </select>
+
+    <select id="selectByEmail" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_user
+        WHERE email = #{email} AND deleted = 0
+    </select>
+
+    <select id="selectByPhone" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_user
+        WHERE phone = #{phone} AND deleted = 0
+    </select>
+
+    <select id="countByUsername" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM sys_user WHERE username = #{username} AND deleted = 0
+    </select>
+
+    <select id="countByEmail" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM sys_user WHERE email = #{email} AND deleted = 0
+    </select>
+
+    <select id="countByPhone" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM sys_user WHERE phone = #{phone} AND deleted = 0
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user (username, password, nickname, email, phone, avatar, gender, 
+                              birthday, signature, status, create_time)
+        VALUES (#{username}, #{password}, #{nickname}, #{email}, #{phone}, #{avatar}, #{gender},
+                #{birthday}, #{signature}, #{status}, NOW())
+    </insert>
+
+    <update id="updateById">
+        UPDATE sys_user
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="birthday != null">birthday = #{birthday},</if>
+            <if test="signature != null">signature = #{signature},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updatePassword">
+        UPDATE sys_user SET password = #{password}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updateLoginInfo">
+        UPDATE sys_user SET login_ip = #{loginIp}, login_time = #{loginTime}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE sys_user SET status = #{status}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="deleteById">
+        UPDATE sys_user SET deleted = 1, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_user
+        WHERE deleted = 0
+        <if test="username != null and username != ''">
+            AND (username LIKE CONCAT('%', #{username}, '%') OR nickname LIKE CONCAT('%', #{username}, '%'))
+        </if>
+        <if test="phone != null and phone != ''">
+            AND phone LIKE CONCAT('%', #{phone}, '%')
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <!-- 排除管理员用户 -->
+        AND id NOT IN (
+            SELECT ur.user_id FROM sys_user_role ur 
+            INNER JOIN sys_role r ON ur.role_id = r.id 
+            WHERE r.role_key = 'ROLE_ADMIN'
+        )
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM sys_user
+        WHERE deleted = 0
+        <if test="username != null and username != ''">
+            AND (username LIKE CONCAT('%', #{username}, '%') OR nickname LIKE CONCAT('%', #{username}, '%'))
+        </if>
+        <if test="phone != null and phone != ''">
+            AND phone LIKE CONCAT('%', #{phone}, '%')
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <!-- 排除管理员用户 -->
+        AND id NOT IN (
+            SELECT ur.user_id FROM sys_user_role ur 
+            INNER JOIN sys_role r ON ur.role_id = r.id 
+            WHERE r.role_key = 'ROLE_ADMIN'
+        )
+    </select>
+
+    <update id="updateProfile">
+        UPDATE sys_user 
+        SET nickname = #{nickname}, avatar = #{avatar}, update_time = NOW() 
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+</mapper>

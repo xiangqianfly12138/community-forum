@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.haohao.mapper.NoticeMapper">
+
+    <resultMap id="NoticeResultMap" type="com.haohao.entity.po.Notice">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="type" column="type"/>
+        <result property="status" column="status"/>
+        <result property="createUserId" column="create_user_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.haohao.entity.po.Notice" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO notice (title, content, type, status, create_user_id, create_time, update_time)
+        VALUES (#{title}, #{content}, #{type}, #{status}, #{createUserId}, NOW(), NOW())
+    </insert>
+
+    <select id="selectPage" resultMap="NoticeResultMap">
+        SELECT id, title, content, type, status, create_user_id, create_time, update_time
+        FROM notice
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="type != null">
+                AND type = #{type}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM notice
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="type != null">
+                AND type = #{type}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectById" resultMap="NoticeResultMap">
+        SELECT id, title, content, type, status, create_user_id, create_time, update_time
+        FROM notice
+        WHERE id = #{id}
+    </select>
+
+    <update id="update" parameterType="com.haohao.entity.po.Notice">
+        UPDATE notice
+        SET
+            title = #{title},
+            content = #{content},
+            status = #{status},
+            type = #{type},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete" parameterType="long">
+        DELETE FROM notice WHERE id = #{id}
+    </delete>
+
+</mapper>
+

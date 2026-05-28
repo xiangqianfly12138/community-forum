@@ -1,0 +1,38 @@
+# ========== 敏感配置（绝对不能上传）==========
+src/main/resources/application.yml
+
+# ========== 后端 ==========
+target/
+*.class
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/
+logs/
+*.log
+
+# ========== 前端 ==========
+node_modules/
+dist/
+.env
+.env.local
+*.log
+
+# ========== IDE ==========
+.idea/
+*.iml
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+.settings/
+.project
+.classpath
+.factorypath
+
+# ========== 系统文件 ==========
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

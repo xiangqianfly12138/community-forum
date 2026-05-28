@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人主页 - 社区论坛</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/element-plus"></script>
+    <link rel="stylesheet" href="https://unpkg.com/@element-plus/icons-vue">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 个人资料头部 - 优化布局 */
+        .profile-header {
+            background: white;
+            border-radius: 8px;
+            padding: 20px 30px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .profile-content {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: #409eff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .avatar-edit {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: #409eff;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .profile-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-basic {
+            flex: 1;
+        }
+
+        .user-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .username {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .user-role {
+            display: none; /* 普通用户不显示 */
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .user-role.admin {
+            background-color: #fef0f0;
+            color: #f56c6c;
+            display: inline-block; /* 管理员显示 */
+        }
+
+        .user-role.moderator {
+            background-color: #ecf5ff;
+            color: #409eff;
+            display: inline-block; /* 版主显示 */
+        }
+
+        .user-stats {
+            display: flex;
+            gap: 25px;
+        }
+
+        .stat-item {
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .stat-item:hover {
+            opacity: 0.8;
+        }
+
+        .stat-number {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #909399;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+            border: 1px solid #dcdfe6;
+            background: white;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background-color: #409eff;
+            color: white;
+            border-color: #409eff;
+        }
+
+        .btn-primary:hover {
+            background-color: #66b1ff;
+            border-color: #66b1ff;
+        }
+
+        .btn-default:hover {
+            background-color: #f5f7fa;
+        }
+
+        /* 个人简介 */
+        .user-bio {
+            background: #f5f7fa;
+            border-radius: 6px;
+            padding: 12px 15px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #606266;
+            margin-top: 15px;
+        }
+
+        .bio-title {
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        /* 编辑资料表单 */
+        .edit-form {
+            background: white;
+            border-radius: 8px;
+            padding: 25px 30px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .form-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #409eff;
+        }
+
+        textarea.form-input {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .avatar-upload {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .upload-preview {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: #f0f2f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .upload-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .upload-trigger {
+            color: #409eff;
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 13px;
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+
+        /* 内容标签页 */
+        .content-tabs {
+            background: white;
+            border-radius: 8px;
+            padding: 0;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #eee;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            color: #606266;
+            border-bottom: 2px solid transparent;
+            font-size: 14px;
+        }
+
+        .tab:hover {
+            background-color: #f5f7fa;
+        }
+
+        .tab.active {
+            color: #409eff;
+            border-bottom-color: #409eff;
+        }
+
+        /* 内容区域 */
+        .content-area {
+            background: white;
+            border-radius: 8px;
+            padding: 25px 30px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        /* 内容列表 */
+        .content-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .content-item {
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            transition: box-shadow 0.3s;
+        }
+
+        .content-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .content-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            text-decoration: none;
+        }
+
+        .content-title:hover {
+            color: #409eff;
+        }
+
+        .content-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #909399;
+            margin-bottom: 10px;
+        }
+
+        .content-excerpt {
+            color: #606266;
+            line-height: 1.5;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .content-tags {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .tag {
+            padding: 3px 8px;
+            background-color: #f0f2f5;
+            color: #606266;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+
+        .content-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #909399;
+        }
+
+        .stat-icon {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        /* 分页 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            margin-top: 25px;
+            gap: 8px;
+        }
+
+        .page-item {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #dcdfe6;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+
+        .page-item:hover, .page-item.active {
+            background-color: #409eff;
+            color: white;
+            border-color: #409eff;
+        }
+
+        /* 底部 */
+        .footer {
+            text-align: center;
+            color: #909399;
+            font-size: 12px;
+            padding: 25px 0;
+            margin-top: 25px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .profile-content {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .profile-info {
+                width: 100%;
+                flex-direction: column;
+            }
+            
+            .user-basic {
+                width: 100%;
+            }
+            
+            .user-stats {
+                justify-content: center;
+            }
+            
+            .profile-actions {
+                justify-content: center;
+                width: 100%;
+                margin-top: 15px;
+            }
+            
+            .tabs {
+                flex-wrap: wrap;
+            }
+            
+            .tab {
+                flex: 1 0 auto;
+                text-align: center;
+                padding: 10px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 个人资料头部 -->
+        <div class="profile-header">
+            <div class="profile-content">
+                <div class="profile-avatar">
+                    <span>张</span>
+                    <div class="avatar-edit" title="修改头像">✏️</div>
+                </div>
+                <div class="profile-info">
+                    <div class="user-basic">
+                        <div class="user-header">
+                            <h2 class="username">张三</h2>
+                            <span class="user-role admin">管理员</span>
+                            <!-- <span class="user-role moderator">版主</span> -->
+                            <!-- 普通用户不显示角色标签 -->
+                        </div>
+                        <div class="user-stats">
+                            <div class="stat-item">
+                                <div class="stat-number">24</div>
+                                <div class="stat-label">帖子</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">128</div>
+                                <div class="stat-label">评论</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">42</div>
+                                <div class="stat-label">收藏</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">156</div>
+                                <div class="stat-label">获赞</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="profile-actions">
+                        <button class="btn btn-primary" id="editProfileBtn">编辑资料</button>
+                        <button class="btn btn-default">发送消息</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 个人简介 -->
+            <div class="user-bio">
+                <div class="bio-title">个人简介</div>
+                <div>热爱技术分享的开发者，专注于前端技术和用户体验设计。喜欢探索新技术，乐于分享自己的学习心得和实践经验。</div>
+            </div>
+        </div>
+
+        <!-- 编辑资料表单 -->
+        <div class="edit-form" id="editForm">
+            <h3 class="form-title">编辑个人资料</h3>
+            <div class="form-group">
+                <label class="form-label">昵称</label>
+                <input type="text" class="form-input" value="张三">
+            </div>
+            <div class="form-group">
+                <label class="form-label">头像</label>
+                <div class="avatar-upload">
+                    <div class="upload-preview">
+                        <img src="" alt="头像预览" id="avatarPreview">
+                    </div>
+                    <div>
+                        <div class="upload-trigger" id="uploadTrigger">点击上传新头像</div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">个人简介</label>
+                <textarea class="form-input" placeholder="介绍一下自己...">热爱技术分享的开发者，专注于前端技术和用户体验设计。喜欢探索新技术，乐于分享自己的学习心得和实践经验。</textarea>
+            </div>
+            <div class="form-buttons">
+                <button class="btn btn-default" id="cancelEdit">取消</button>
+                <button class="btn btn-primary">保存</button>
+            </div>
+        </div>
+
+        <!-- 内容标签页 -->
+        <div class="content-tabs">
+            <div class="tabs">
+                <div class="tab active">我的帖子</div>
+                <div class="tab">我的收藏</div>
+                <div class="tab">我的评论</div>
+            </div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content-area">
+            <!-- 帖子列表 -->
+            <div class="content-list">
+                <div class="content-item">
+                    <a href="#" class="content-title">如何在Vue3中使用Composition API构建复杂应用</a>
+                    <div class="content-meta">
+                        <span>发布于 2023-12-01 14:30</span>
+                        <span>浏览 1245</span>
+                    </div>
+                    <div class="content-excerpt">
+                        在这篇文章中，我将详细介绍如何使用Vue3的Composition API来构建复杂的单页应用程序。我们将探讨响应式数据管理、组件通信、以及如何组织大型项目的代码结构...
+                    </div>
+                    <div class="content-tags">
+                        <span class="tag">Vue3</span>
+                        <span class="tag">前端开发</span>
+                        <span class="tag">JavaScript</span>
+                    </div>
+                    <div class="content-stats">
+                        <span class="stat-icon">👍 24</span>
+                        <span class="stat-icon">💬 8</span>
+                        <span class="stat-icon">⭐ 12</span>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <a href="#" class="content-title">深入理解JavaScript闭包及其应用场景</a>
+                    <div class="content-meta">
+                        <span>发布于 2023-11-25 09:15</span>
+                        <span>浏览 892</span>
+                    </div>
+                    <div class="content-excerpt">
+                        闭包是JavaScript中一个非常重要但也容易让人困惑的概念。本文将从基础概念出发，通过实例演示闭包的工作原理，并探讨其在实际开发中的常见应用场景...
+                    </div>
+                    <div class="content-tags">
+                        <span class="tag">JavaScript</span>
+                        <span class="tag">编程技巧</span>
+                    </div>
+                    <div class="content-stats">
+                        <span class="stat-icon">👍 36</span>
+                        <span class="stat-icon">💬 15</span>
+                        <span class="stat-icon">⭐ 21</span>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <a href="#" class="content-title">使用Docker部署Spring Boot微服务最佳实践</a>
+                    <div class="content-meta">
+                        <span>发布于 2023-11-18 16:45</span>
+                        <span>浏览 654</span>
+                    </div>
+                    <div class="content-excerpt">
+                        随着微服务架构的普及，容器化部署已成为主流趋势。本文将介绍如何使用Docker高效部署Spring Boot微服务，包括镜像构建、容器编排、以及生产环境的最佳实践...
+                    </div>
+                    <div class="content-tags">
+                        <span class="tag">Docker</span>
+                        <span class="tag">Spring Boot</span>
+                        <span class="tag">微服务</span>
+                    </div>
+                    <div class="content-stats">
+                        <span class="stat-icon">👍 18</span>
+                        <span class="stat-icon">💬 6</span>
+                        <span class="stat-icon">⭐ 9</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分页 -->
+            <div class="pagination">
+                <div class="page-item">&lt;</div>
+                <div class="page-item active">1</div>
+                <div class="page-item">2</div>
+                <div class="page-item">3</div>
+                <div class="page-item">4</div>
+                <div class="page-item">5</div>
+                <div class="page-item">...</div>
+                <div class="page-item">10</div>
+                <div class="page-item">&gt;</div>
+            </div>
+        </div>
+
+        <!-- 底部 -->
+        <div class="footer">
+            <p>© 2023 社区论坛. All rights reserved.</p>
+            <p>Powered by Vue3 & Element Plus</p>
+        </div>
+    </div>
+
+    <script>
+        // 编辑资料功能
+        document.getElementById('editProfileBtn').addEventListener('click', function() {
+            document.getElementById('editForm').style.display = 'block';
+        });
+
+        document.getElementById('cancelEdit').addEventListener('click', function() {
+            document.getElementById('editForm').style.display = 'none';
+        });
+
+        // 模拟头像上传
+        document.getElementById('uploadTrigger').addEventListener('click', function() {
+            alert('此处应弹出文件选择对话框');
+        });
+
+        // 内容标签页切换
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
